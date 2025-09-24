@@ -106,6 +106,11 @@ import yfinance as yf
 import plotly.graph_objects as go
 import os
 from datetime import datetime
+try:
+    from gnews import GNews
+    HAS_GNEWS = True
+except Exception:
+    HAS_GNEWS = False
 
 # --- Page Configuration ---
 st.set_page_config(page_title="Stock Price Predictor", layout="wide")
@@ -207,10 +212,24 @@ if selected_ticker:
             st.error(f"Error loading chart: {e}")
 
     with news_col:
-        # --- NEW, MORE RELIABLE NEWS SECTION ---
-        st.subheader(f"News & Analysis")
-        st.write("For the latest news and in-depth analysis, please visit a dedicated financial portal:")
-        google_news_url = f"https://www.google.com/finance/quote/{base_symbol}:NSE/news"
-        st.markdown(f"- **[Google Finance News for {base_symbol}]({google_news_url})**")
-        st.markdown(f"- **[Yahoo Finance Summary for {selected_ticker}]({yahoo_finance_url})**")
+        st.subheader(f"Recent News")
+        if HAS_GNEWS:
+            try:
+                google_news = GNews(language='en', country='IN', period='7d')
+                search_query = base_symbol + " stock"
+                news = google_news.get_news(search_query)
+                if news:
+                    for article in news[:5]:
+                        st.write(f"**{article['title']}**")
+                        publisher_title = article.get('publisher', {}).get('title', 'Unknown')
+                        st.caption(f"_{publisher_title}_ | [Link]({article['url']})")
+                else:
+                    st.write("No recent news found.")
+            except Exception as e:
+                st.error(f"Could not fetch news: {e}")
+        else:
+            st.write("Install 'gnews' to enable in-app news feed: pip install gnews")
+            google_news_url = f"https://www.google.com/finance/quote/{base_symbol}:NSE/news"
+            st.markdown(f"- **[Google Finance News for {base_symbol}]({google_news_url})**")
+            st.markdown(f"- **[Yahoo Finance Summary for {selected_ticker}]({yahoo_finance_url})**")
         
